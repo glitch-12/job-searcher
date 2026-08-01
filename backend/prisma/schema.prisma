@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExperienceLevel {
+  entry
+  mid
+  senior
+  lead
+}
+
+model User {
+  id               String          @id @default(uuid())
+  email            String          @unique
+  passwordHash     String
+  experienceLevel  ExperienceLevel @default(entry)
+  yearsExperience  Int             @default(0)
+  createdAt        DateTime        @default(now())
+  skills           Skill[]
+  savedJobs        SavedJob[]
+  savedSearches    SavedSearch[]
+}
+
+model Skill {
+  id     String @id @default(uuid())
+  userId String
+  name   String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+}
+
+model SavedJob {
+  id            String   @id @default(uuid())
+  userId        String
+  externalJobId String
+  jobSnapshot   Json
+  savedAt       DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, externalJobId])
+}
+
+model SavedSearch {
+  id        String   @id @default(uuid())
+  userId    String
+  filters   Json
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

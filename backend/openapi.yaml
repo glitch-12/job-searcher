@@ -1,0 +1,286 @@
+openapi: 3.0.3
+info:
+  title: Job Matcher API
+  version: 0.1.0
+  description: >
+    Matches a user's saved skills/experience against job listings (JSearch/RapidAPI,
+    or a mock provider when no API key is configured) and ranks results by relevance.
+servers:
+  - url: http://localhost:4000
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profile
+  - name: Jobs
+  - name: Search history
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness check
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Create an account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthTokens" }
+        "400": { description: Invalid email/password }
+        "409": { description: Email already in use }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthTokens" }
+        "401": { description: Invalid email or password }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Exchange a refresh token for a new access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken: { type: string }
+        "401": { description: Invalid or expired refresh token }
+
+  /me:
+    get:
+      tags: [Profile]
+      summary: Get the current user's profile
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+        "401": { description: Missing or invalid access token }
+
+  /me/skills:
+    put:
+      tags: [Profile]
+      summary: Replace saved skills and experience
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skills, experienceLevel, yearsExperience]
+              properties:
+                skills:
+                  type: array
+                  items: { type: string }
+                experienceLevel:
+                  type: string
+                  enum: [entry, mid, senior, lead]
+                yearsExperience: { type: integer, minimum: 0, maximum: 60 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfile" }
+        "400": { description: Invalid request body }
+        "401": { description: Missing or invalid access token }
+
+  /jobs/search:
+    get:
+      tags: [Jobs]
+      summary: Search jobs, ranked against the user's saved skills
+      parameters:
+        - name: location
+          in: query
+          schema: { type: string }
+        - name: remoteOnly
+          in: query
+          schema: { type: string, enum: ["true", "false"] }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items: { $ref: "#/components/schemas/JobListing" }
+        "401": { description: Missing or invalid access token }
+        "502": { description: Job search provider is currently unavailable }
+
+  /jobs/saved:
+    get:
+      tags: [Jobs]
+      summary: List saved/bookmarked jobs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items: { $ref: "#/components/schemas/SavedJobListing" }
+        "401": { description: Missing or invalid access token }
+
+  /jobs/{externalJobId}/save:
+    post:
+      tags: [Jobs]
+      summary: Save/bookmark a job (idempotent)
+      parameters:
+        - name: externalJobId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JobListing" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedJobListing" }
+        "400": { description: Invalid request body }
+        "401": { description: Missing or invalid access token }
+    delete:
+      tags: [Jobs]
+      summary: Remove a saved/bookmarked job
+      parameters:
+        - name: externalJobId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Removed }
+        "401": { description: Missing or invalid access token }
+
+  /searches:
+    get:
+      tags: [Search history]
+      summary: List the user's recent job searches
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  searches:
+                    type: array
+                    items: { $ref: "#/components/schemas/SearchHistoryEntry" }
+        "401": { description: Missing or invalid access token }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+    AuthTokens:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    UserProfile:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        experienceLevel:
+          type: string
+          enum: [entry, mid, senior, lead]
+        yearsExperience: { type: integer }
+        skills:
+          type: array
+          items: { type: string }
+    JobListing:
+      type: object
+      properties:
+        externalJobId: { type: string }
+        title: { type: string }
+        company: { type: string }
+        location: { type: string }
+        remote: { type: boolean }
+        description: { type: string }
+        url: { type: string }
+        matchScore: { type: integer, minimum: 0, maximum: 100 }
+    SavedJobListing:
+      allOf:
+        - $ref: "#/components/schemas/JobListing"
+        - type: object
+          properties:
+            savedAt: { type: string, format: date-time }
+    SearchHistoryEntry:
+      type: object
+      properties:
+        id: { type: string }
+        createdAt: { type: string, format: date-time }
+        filters:
+          type: object
+          properties:
+            location: { type: string }
+            remoteOnly: { type: boolean }
