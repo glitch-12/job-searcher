@@ -12,7 +12,8 @@ import { apiLimiter, authLimiter } from "./middleware/rateLimit";
 export function createApp(): Express {
   const app = express();
 
-  app.use(cors());
+  const corsOrigin = process.env.CORS_ORIGIN;
+  app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
   app.use(express.json());
   app.use(apiLimiter);
 

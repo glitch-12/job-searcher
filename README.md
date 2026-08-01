@@ -109,10 +109,40 @@ configured via `backend/.env.test`, and always uses the mock job provider regard
 
 ## Deployment
 
-- **Backend**: containerized — see `backend/Dockerfile` (build context is the repo root:
-  `docker build -f backend/Dockerfile .`)
-- **Frontend**: static Vite build (`npm run build --workspace frontend-web`), deployable
-  to any static host
+Stack: **Neon** (free serverless Postgres, no expiration) + **Render** (free Docker web
+service, using `backend/Dockerfile`) + **Vercel** (free static hosting for the Vite build).
+$0/month; the only tradeoff is a ~30-60s cold start on the backend if it's been idle.
+
+### 1. Database — Neon
+
+1. Sign up at [neon.com](https://neon.com) (no card required) and create a project.
+2. Copy the connection string it gives you (starts with `postgresql://`) — you'll paste
+   this into Render in the next step, as `DATABASE_URL`.
+
+### 2. Backend — Render
+
+1. Sign up at [render.com](https://render.com) and connect your GitHub account.
+2. New → Blueprint, point it at this repo. Render will read `render.yaml` at the repo
+   root and set up the `job-matcher-api` service automatically (Docker, free plan,
+   health check at `/health`).
+3. It will prompt for the env vars marked `sync: false` in `render.yaml`:
+   - `DATABASE_URL` — the Neon connection string from step 1
+   - `JWT_SECRET` / `JWT_REFRESH_SECRET` — generate strong random values (never reuse
+     the `dev-only-*` placeholders from local `.env`)
+   - `RAPIDAPI_KEY` — your JSearch key (leave blank to run on the mock provider instead)
+   - `CORS_ORIGIN` — leave blank for now; come back and set it to your Vercel URL once
+     step 3 is done, then redeploy
+4. Deploy. The container runs `prisma migrate deploy` automatically on every start, so
+   the Neon database gets its schema applied on first boot.
+5. Note the resulting URL (`https://<something>.onrender.com`) — needed for step 3.
+
+### 3. Frontend — Vercel
+
+1. Sign up at [vercel.com](https://vercel.com), import this repo. It reads `vercel.json`
+   at the repo root, so build/output settings are already correct.
+2. Add an environment variable: `VITE_API_URL` = your Render URL from step 2.
+3. Deploy. Then go back to Render and set `CORS_ORIGIN` to this Vercel URL, and redeploy
+   the backend so it only accepts requests from your actual frontend.
 
 ## Non-goals (for this pass)
 
