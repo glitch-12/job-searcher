@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 import "./App.css";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { LoginPage } from "./routes/LoginPage";

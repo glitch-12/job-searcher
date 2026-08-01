@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import { useAuthStore } from "../store/authStore";
 
 export function ProtectedRoute({ children }: { children: ReactElement }) {
