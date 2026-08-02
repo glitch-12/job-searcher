@@ -13,8 +13,8 @@ FROM deps AS build
 COPY shared shared
 COPY backend backend
 RUN npm run build --workspace shared
-RUN npm run build --workspace backend
 RUN npx prisma generate --schema backend/prisma/schema.prisma
+RUN npm run build --workspace backend
 
 FROM base AS runtime
 ENV NODE_ENV=production
