@@ -1,6 +1,7 @@
 # Build context is the repo root: docker build -f backend/Dockerfile .
 FROM node:22-alpine AS base
 WORKDIR /app
+RUN apk add --no-cache openssl
 
 FROM base AS deps
 COPY package.json package-lock.json ./
