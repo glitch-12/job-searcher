@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build --workspace frontend-web",
+  "buildCommand": "npm run build --workspace shared && npm run build --workspace frontend-web",
   "outputDirectory": "frontend-web/dist",
   "installCommand": "npm install",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
