@@ -1,6 +1,8 @@
-import { Navigate, NavLink, Route, Routes } from "react-router";
+import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router";
 import "./App.css";
+import { GuestRoute } from "./components/GuestRoute";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { useAuthStore } from "./store/authStore";
 import { LoginPage } from "./routes/LoginPage";
 import { ProfilePage } from "./routes/ProfilePage";
 import { SavedJobsPage } from "./routes/SavedJobsPage";
@@ -8,6 +10,15 @@ import { SearchPage } from "./routes/SearchPage";
 import { SignupPage } from "./routes/SignupPage";
 
 function App() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const logout = useAuthStore((state) => state.logout);
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
+
   return (
     <>
       <header className="app-header">
@@ -16,18 +27,42 @@ function App() {
             Job Matcher
           </NavLink>
           <nav className="app-nav">
-            <NavLink to="/login">Log in</NavLink>
-            <NavLink to="/signup">Sign up</NavLink>
-            <NavLink to="/profile">Profile</NavLink>
-            <NavLink to="/jobs">Search jobs</NavLink>
-            <NavLink to="/saved">Saved jobs</NavLink>
+            {accessToken ? (
+              <>
+                <NavLink to="/profile">Profile</NavLink>
+                <NavLink to="/jobs">Search jobs</NavLink>
+                <NavLink to="/saved">Saved jobs</NavLink>
+                <button type="button" className="nav-logout" onClick={handleLogout}>
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login">Log in</NavLink>
+                <NavLink to="/signup">Sign up</NavLink>
+              </>
+            )}
           </nav>
         </div>
       </header>
 
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+        <Route
+          path="/login"
+          element={
+            <GuestRoute>
+              <LoginPage />
+            </GuestRoute>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <GuestRoute>
+              <SignupPage />
+            </GuestRoute>
+          }
+        />
         <Route
           path="/profile"
           element={
@@ -52,7 +87,10 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/" element={<LoginPage />} />
+        <Route
+          path="/"
+          element={<Navigate to={accessToken ? "/jobs" : "/login"} replace />}
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

@@ -53,6 +53,23 @@
   color: var(--accent);
 }
 
+.nav-logout {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border-color: transparent;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nav-logout:hover {
+  background: var(--accent-bg);
+  color: var(--text-h);
+  border-color: transparent;
+}
+
 .page {
   width: 100%;
   max-width: 640px;
