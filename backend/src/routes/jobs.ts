@@ -3,8 +3,10 @@ import { z } from "zod";
 import { AuthedRequest, requireAuth } from "../middleware/auth";
 import { asyncHandler } from "../middleware/asyncHandler";
 import { prisma } from "../lib/prisma";
+import { buildSearchCacheKey, cacheGet, cacheSet } from "../lib/cache";
 import { jsearchProvider } from "../jobs/jsearchProvider";
 import { mockJobsProvider } from "../jobs/mockProvider";
+import { JobListing } from "@job-matcher/shared";
 import { JobsProvider, rankJobs } from "../jobs/provider";
 
 const router = Router();
@@ -43,14 +45,20 @@ router.get(
     }
 
     const skills = user.skills.map((skill) => skill.name);
-    let rawJobs;
-    try {
-      rawJobs = await jobsProvider.search({ ...parsed.data, skills });
-    } catch {
-      res.status(502).json({ error: "Job search provider is currently unavailable" });
-      return;
+    const cacheKey = buildSearchCacheKey(parsed.data, skills);
+
+    let jobs: JobListing[] | null = await cacheGet<JobListing[]>(cacheKey);
+    if (!jobs) {
+      let rawJobs;
+      try {
+        rawJobs = await jobsProvider.search({ ...parsed.data, skills });
+      } catch {
+        res.status(502).json({ error: "Job search provider is currently unavailable" });
+        return;
+      }
+      jobs = rankJobs(rawJobs, skills);
+      await cacheSet(cacheKey, jobs);
     }
-    const jobs = rankJobs(rawJobs, skills);
 
     await prisma.savedSearch.create({
       data: { userId: user.id, filters: parsed.data },

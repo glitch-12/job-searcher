@@ -17,3 +17,7 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      # Optional: job-search result caching. Leave unset to run without a cache —
+      # the app falls back to querying the job provider directly.
+      - key: REDIS_URL
+        sync: false

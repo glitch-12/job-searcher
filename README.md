@@ -18,12 +18,15 @@ work.
   without one
 - Save/unsave jobs, with search history you can re-run
 - Rate limiting, centralized error handling, and OpenAPI docs on the API
+- Job search results are cached in Redis, keyed by skills + filters, to cut latency and
+  stay under the job API's rate limit — optional: the app falls back to querying the
+  provider directly if `REDIS_URL` isn't set
 
 ## Tech stack
 
 | | |
 |---|---|
-| **Backend** | Node.js, TypeScript, Express, PostgreSQL + Prisma, JWT auth, Jest + Supertest |
+| **Backend** | Node.js, TypeScript, Express, PostgreSQL + Prisma, Redis cache, JWT auth, Jest + Supertest |
 | **Frontend** | React, TypeScript, Vite, Zustand, React Router |
 | **Shared** | A `shared` workspace package for types/DTOs used by both sides |
 | **Infra** | Docker (backend), GitHub Actions CI (lint/typecheck/test) |
@@ -66,7 +69,7 @@ design and build history.
 ## Running locally
 
 **Prerequisites:** Node.js 22+, PostgreSQL (a local install or `docker compose up` using
-the included `docker-compose.yml`)
+the included `docker-compose.yml`, which also starts Redis)
 
 ```bash
 npm install
@@ -80,7 +83,8 @@ cp backend/.env.example backend/.env
 
 `RAPIDAPI_KEY` is optional — leave it blank to use the built-in mock job provider, or add
 a free key from [RapidAPI's JSearch page](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch)
-to search real listings.
+to search real listings. `REDIS_URL` is also optional — leave it blank to run without a
+cache, or point it at the Redis started by `docker-compose.yml` to cache search results.
 
 Run database migrations:
 

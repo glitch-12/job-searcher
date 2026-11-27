@@ -1,6 +1,7 @@
 import request from "supertest";
 import { createApp } from "../app";
 import { prisma } from "../lib/prisma";
+import { closeCache } from "../lib/cache";
 
 const app = createApp();
 
@@ -18,6 +19,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await prisma.user.deleteMany({ where: { email: credentials.email } });
   await prisma.$disconnect();
+  await closeCache();
 });
 
 describe("GET /jobs/search", () => {
